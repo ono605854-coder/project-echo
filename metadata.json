@@ -1,0 +1,6 @@
+{
+  "name": "Project Echo",
+  "description": "Transform study materials into two-host AI podcasts, animated educational videos, flashcards, and source-grounded quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

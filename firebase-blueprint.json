@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated learner profile and studio defaults for Project Echo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (private to owner)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "defaultLanguage": { "type": "string" },
+        "defaultDifficulty": { "type": "string" },
+        "defaultDurationMinutes": { "type": "integer" },
+        "episodesGenerated": { "type": "integer" },
+        "totalStudyMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "themeMode",
+        "defaultLanguage",
+        "defaultDifficulty",
+        "defaultDurationMinutes",
+        "episodesGenerated",
+        "totalStudyMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyFolder": {
+      "title": "StudyFolder",
+      "description": "User-created folder for organizing Project Echo learning episodes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "accentHex", "createdAt", "updatedAt"]
+    },
+    "LearningEpisode": {
+      "title": "LearningEpisode",
+      "description": "Generated AI podcast and animated video lesson derived from uploaded study material.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "folderId": { "type": "string", "description": "Optional StudyFolder document ID." },
+        "title": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["PDF", "IMAGE", "TXT", "PASTE"] },
+        "language": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "tone": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "outputMode": { "type": "string", "enum": ["PODCAST", "VIDEO", "BOTH"] },
+        "status": { "type": "string", "enum": ["ANALYZING", "SCRIPT_READY", "READY", "FAILED"] },
+        "progressPercent": { "type": "integer" },
+        "summary": { "type": "string" },
+        "keyTakeaways": { "type": "array" },
+        "uncertainFlags": { "type": "array" },
+        "definitions": { "type": "array" },
+        "formulas": { "type": "array" },
+        "scriptTurns": { "type": "array" },
+        "scenes": { "type": "array" },
+        "flashcards": { "type": "array" },
+        "quizQuestions": { "type": "array" },
+        "rawSourceExcerpt": { "type": "string" },
+        "hostAName": { "type": "string" },
+        "hostBName": { "type": "string" },
+        "videoResolution": { "type": "string", "enum": ["720p", "1080p", "4K"] },
+        "lastPositionMs": { "type": "integer" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceFileName",
+        "sourceType",
+        "language",
+        "difficulty",
+        "tone",
+        "durationMinutes",
+        "outputMode",
+        "status",
+        "progressPercent",
+        "summary",
+        "keyTakeaways",
+        "uncertainFlags",
+        "definitions",
+        "formulas",
+        "scriptTurns",
+        "scenes",
+        "flashcards",
+        "quizQuestions",
+        "rawSourceExcerpt",
+        "hostAName",
+        "hostBName",
+        "videoResolution",
+        "lastPositionMs",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonQaMessage": {
+      "title": "LessonQaMessage",
+      "description": "Source-grounded Ask AI conversation turn scoped to an episode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "sourceCitation": { "type": "string" },
+        "groundedInSource": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "role", "text", "sourceCitation", "groundedInSource", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only profile document and studio defaults."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/StudyFolder" },
+      "description": "User's custom library folders."
+    },
+    "/users/{userId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/LearningEpisode" },
+      "description": "User's generated podcast and animated video episodes."
+    },
+    "/users/{userId}/episodes/{episodeId}/qaMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/LessonQaMessage" },
+      "description": "Lesson Q&A chat messages grounded in the episode's source material."
+    }
+  }
+}

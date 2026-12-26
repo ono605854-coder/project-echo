@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Project Echo</string>
+    <string name="brand_tagline">Study Studio</string>
+    <string name="hero_headline">Turn What You Study Into What You Love to Watch.</string>
+    <string name="hero_subheadline">Transform your documents, notes and lessons into intelligent AI podcasts and animated learning experiences.</string>
+    <string name="cta_create_first_episode">Create Your First Episode</string>
+    <string name="cta_explore_how">Explore How It Works</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_profile">Profile</string>
+    <string name="empty_library_title">Your studio awaits</string>
+    <string name="empty_library_subtitle">Upload a PDF, image, or study notes to produce your first two-host AI podcast and animated video lesson.</string>
+</resources>

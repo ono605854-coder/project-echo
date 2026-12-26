@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 200 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1024)) &&
+             data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             data.defaultLanguage is string && data.defaultLanguage.size() >= 1 && data.defaultLanguage.size() <= 40 &&
+             data.defaultDifficulty is string && data.defaultDifficulty.size() >= 1 && data.defaultDifficulty.size() <= 40 &&
+             data.defaultDurationMinutes is int && data.defaultDurationMinutes >= 1 && data.defaultDurationMinutes <= 30 &&
+             data.episodesGenerated is int && data.episodesGenerated >= 0 && data.episodesGenerated <= 100000 &&
+             data.totalStudyMinutes is int && data.totalStudyMinutes >= 0 && data.totalStudyMinutes <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyFolder(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.accentHex is string && data.accentHex.size() >= 4 && data.accentHex.size() <= 10 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLearningEpisode(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             (!('folderId' in data) || (data.folderId is string && isValidId(data.folderId))) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200 &&
+             data.sourceType in ['PDF', 'IMAGE', 'TXT', 'PASTE'] &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
+             data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 40 &&
+             data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 40 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 30 &&
+             data.outputMode in ['PODCAST', 'VIDEO', 'BOTH'] &&
+             data.status in ['ANALYZING', 'SCRIPT_READY', 'READY', 'FAILED'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.summary is string && data.summary.size() <= 6000 &&
+             data.keyTakeaways is list && data.keyTakeaways.size() <= 30 && (data.keyTakeaways.size() == 0 || data.keyTakeaways[0] is string) &&
+             data.uncertainFlags is list && data.uncertainFlags.size() <= 20 && (data.uncertainFlags.size() == 0 || data.uncertainFlags[0] is string) &&
+             data.definitions is list && data.definitions.size() <= 40 && (data.definitions.size() == 0 || data.definitions[0] is map) &&
+             data.formulas is list && data.formulas.size() <= 30 && (data.formulas.size() == 0 || data.formulas[0] is map) &&
+             data.scriptTurns is list && data.scriptTurns.size() <= 80 && (data.scriptTurns.size() == 0 || data.scriptTurns[0] is map) &&
+             data.scenes is list && data.scenes.size() <= 24 && (data.scenes.size() == 0 || data.scenes[0] is map) &&
+             data.flashcards is list && data.flashcards.size() <= 40 && (data.flashcards.size() == 0 || data.flashcards[0] is map) &&
+             data.quizQuestions is list && data.quizQuestions.size() <= 25 && (data.quizQuestions.size() == 0 || data.quizQuestions[0] is map) &&
+             data.rawSourceExcerpt is string && data.rawSourceExcerpt.size() <= 20000 &&
+             data.hostAName is string && data.hostAName.size() >= 1 && data.hostAName.size() <= 60 &&
+             data.hostBName is string && data.hostBName.size() >= 1 && data.hostBName.size() <= 60 &&
+             data.videoResolution in ['720p', '1080p', '4K'] &&
+             data.lastPositionMs is int && data.lastPositionMs >= 0 &&
+             data.favorite is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLessonQaMessage(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.role in ['USER', 'ASSISTANT'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 5000 &&
+             data.sourceCitation is string && data.sourceCitation.size() <= 500 &&
+             data.groundedInSource is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'themeMode',
+                         'defaultLanguage', 'defaultDifficulty', 'defaultDurationMinutes',
+                         'episodesGenerated', 'totalStudyMinutes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'themeMode',
+                         'defaultLanguage', 'defaultDifficulty', 'defaultDurationMinutes',
+                         'episodesGenerated', 'totalStudyMinutes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'themeMode',
+                         'defaultLanguage', 'defaultDifficulty', 'defaultDurationMinutes',
+                         'episodesGenerated', 'totalStudyMinutes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /folders/{folderId} {
+        allow get: if isOwner(userId) && isValidId(folderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'accentHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'accentHex', 'createdAt', 'updatedAt']) &&
+                         isValidStudyFolder(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         isValidStudyFolder(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'accentHex', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(folderId);
+      }
+
+      match /episodes/{episodeId} {
+        allow get: if isOwner(userId) && isValidId(episodeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(episodeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'sourceFileName', 'sourceType', 'language',
+                           'difficulty', 'tone', 'durationMinutes', 'outputMode', 'status',
+                           'progressPercent', 'summary', 'keyTakeaways', 'uncertainFlags',
+                           'definitions', 'formulas', 'scriptTurns', 'scenes', 'flashcards',
+                           'quizQuestions', 'rawSourceExcerpt', 'hostAName', 'hostBName',
+                           'videoResolution', 'lastPositionMs', 'favorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'folderId', 'title', 'sourceFileName', 'sourceType', 'language',
+                           'difficulty', 'tone', 'durationMinutes', 'outputMode', 'status',
+                           'progressPercent', 'summary', 'keyTakeaways', 'uncertainFlags',
+                           'definitions', 'formulas', 'scriptTurns', 'scenes', 'flashcards',
+                           'quizQuestions', 'rawSourceExcerpt', 'hostAName', 'hostBName',
+                           'videoResolution', 'lastPositionMs', 'favorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLearningEpisode(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(episodeId) &&
+                         isValidLearningEpisode(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'folderId', 'title', 'language', 'difficulty', 'tone', 'durationMinutes',
+                           'outputMode', 'status', 'progressPercent', 'summary', 'keyTakeaways',
+                           'uncertainFlags', 'definitions', 'formulas', 'scriptTurns', 'scenes',
+                           'flashcards', 'quizQuestions', 'hostAName', 'hostBName',
+                           'videoResolution', 'lastPositionMs', 'favorite', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(episodeId);
+
+        match /qaMessages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(episodeId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(episodeId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(episodeId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'role', 'text', 'sourceCitation', 'groundedInSource', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'role', 'text', 'sourceCitation', 'groundedInSource', 'createdAt'
+                           ]) &&
+                           isValidLessonQaMessage(incoming());
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(episodeId) && isValidId(messageId);
+        }
+      }
+    }
+  }
+}
